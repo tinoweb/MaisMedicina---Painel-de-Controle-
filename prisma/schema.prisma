@@ -1,0 +1,121 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id        String   @id @default(cuid())
+  uid       String   @unique
+  email     String   @unique
+  senha     String
+  tipo      String   @default("user") // admin, medico, paciente, gestor
+  nome      String?
+  dataCriacao DateTime @default(now())
+  ativo     Boolean  @default(true)
+  
+  // Relações
+  medico    Medico?
+  paciente  Paciente?
+  gestor    Gestor?
+  
+  @@index([email])
+  @@index([tipo])
+}
+
+model Medico {
+  id        String   @id @default(cuid())
+  usuarioId String   @unique
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  
+  crm       String?  @unique
+  especialidade String?
+  telefone  String?
+  
+  // Relações
+  consultas Consulta[]
+  
+  @@index([usuarioId])
+}
+
+model Paciente {
+  id        String   @id @default(cuid())
+  usuarioId String   @unique
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  
+  dataNascimento DateTime?
+  cpf       String?  @unique
+  telefone  String?
+  endereco  String?
+  
+  // Relações
+  consultas Consulta[]
+  
+  @@index([usuarioId])
+}
+
+model Gestor {
+  id        String   @id @default(cuid())
+  usuarioId String   @unique
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  
+  empresa   String?
+  ganhosTotais Float @default(0)
+  ganhoMensal  Float @default(0)
+  
+  // Relações
+  programas Programa[]
+  
+  @@index([usuarioId])
+}
+
+model Programa {
+  id        String   @id @default(cuid())
+  gestorId  String
+  gestor    Gestor   @relation(fields: [gestorId], references: [id], onDelete: Cascade)
+  
+  nome      String
+  descricao String?
+  status    String   @default("ativo") // ativo, inativo, pausado
+  valor     Float    @default(0)
+  dataCriacao DateTime @default(now())
+  dataAtualizacao DateTime @updatedAt
+  
+  @@index([gestorId])
+  @@index([status])
+}
+
+model Consulta {
+  id        String   @id @default(cuid())
+  medicoId  String
+  medico    Medico   @relation(fields: [medicoId], references: [id], onDelete: Cascade)
+  
+  pacienteId String
+  paciente  Paciente @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  
+  dataCriacao DateTime @default(now())
+  dataConsulta DateTime?
+  status    String   @default("agendada") // agendada, realizada, cancelada
+  descricao String?
+  valor     Float    @default(0)
+  
+  @@index([medicoId])
+  @@index([pacienteId])
+  @@index([status])
+}
+
+model BackupLog {
+  id        String   @id @default(cuid())
+  tipo      String   // "firestore" ou "sqlite"
+  status    String   // "sucesso" ou "erro"
+  mensagem  String?
+  dataCriacao DateTime @default(now())
+  
+  @@index([dataCriacao])
+}
